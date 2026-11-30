@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
 using Savanna.AnimalsBase.Factories;
 using Savanna.AnimalsBase.Models;
-using Savanna.Core.Behaviors;
+using Savanna.Animals.Behaviors;
 using Savanna.Core.Models;
 using Savanna.Core.Services;
 using xUnit.Tests.Savanna.TestDoubles;

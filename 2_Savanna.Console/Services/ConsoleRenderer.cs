@@ -1,7 +1,6 @@
 ﻿using Savanna.AnimalsBase.Interfaces;
 using Savanna.AnimalsBase.Models;
 using Savanna.Core.Services;
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 
 namespace Savanna.Console.Services;
@@ -10,16 +9,14 @@ public class ConsoleRenderer(SpeciesRegistry species)
 {
     private string? _lastFrame;
     private const string EmptyCell = "··";
-    private const string LionSymbol = "🦁";
-    private const string AntelopeSymbol = "🦌";
     private const string UnknownSymbol = "??";
     private const int CellWidth = 2;
     private const int LargestHpLabel = 99;
     private const int StatusLineWidth = 40;
+
     private readonly IReadOnlyList<SpeciesDescriptor> _species = species.All;
     private readonly IReadOnlyDictionary<SpeciesId, string> _symbols =
         species.All.ToDictionary(static descriptor => descriptor.Id, static descriptor => descriptor.Symbol);
-
 
     // Method to render the current state of the world to the console, displaying animal positions, health and types
     public void Render(IWorldView world)

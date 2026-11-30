@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+	<AssemblyName>Savanna.Animals</AssemblyName>
+    <RootNamespace>Savanna.Animals</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+	<EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\2_Savanna.AnimalsBase\2_Savanna.AnimalsBase.csproj">
+		<Private>false</Private>
+		<ExcludeAssets>runtime</ExcludeAssets>
+	</ProjectReference>
+  </ItemGroup>
+
+  <PropertyGroup>
+	<PluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.Console\bin\$(Configuration)\$(TargetFramework)\plugins\$(AssemblyName)\</PluginDeployDir>
+  </PropertyGroup>
+
+  <Target Name="DeployPlugin" AfterTargets="Build">
+	<ItemGroup>
+		<PluginFiles Include="$(OutDir)**\*.*" />
+	</ItemGroup>
+	<Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(PluginDeployDir)%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

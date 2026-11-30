@@ -1,42 +1,70 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Savanna.AnimalsBase.Factories;
 using Savanna.AnimalsBase.Models;
 using Savanna.Console.Services;
 using Savanna.Core.Configuration;
-using Savanna.Core.Factories;
 using Savanna.Core.Interfaces;
 using Savanna.Core.Models;
+using Savanna.Core.Plugins;
 using Savanna.Core.Services;
 using System.Diagnostics;
 
 if (System.Console.IsInputRedirected)
 {
-    System.Console.Error.WriteLine("Savanna requires an interactive terminal for A, L, and Q input.");
+    System.Console.Error.WriteLine("Savanna requires an interactive terminal for keyboard input.");
     return 1;
 }
 
-var options = new GameOptions();
-options.Validate();
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
 
-var services = new ServiceCollection();
-services.AddSingleton(options);
-services.AddSingleton<Random>();
-services.AddSingleton<AnimalFactoryBase, AntelopeFactory>();
-services.AddSingleton<AnimalFactoryBase, LionFactory>();
-services.AddSingleton<IAnimalFactory, AnimalFactory>();
-services.AddSingleton<SpeciesRegistry>();
-services.AddSingleton<GameWorld>();
-services.AddSingleton<GameEngine>();
-services.AddSingleton<AnimalMovement>();
-services.AddSingleton<AnimalBirth>();
-services.AddSingleton<ConsoleInputService>();
-services.AddSingleton<ConsoleRenderer>();
+builder.Logging.ClearProviders();
+builder.Logging.AddDebug();
 
-using var provider = services.BuildServiceProvider(validateScopes: true);
+builder.Services.AddOptions<GameOptions>()
+    .BindConfiguration("Game")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<GameOptions>, GameOptionsValidator>();
+builder.Services.AddSingleton(static provider => provider.GetRequiredService<IOptions<GameOptions>>().Value);
 
-var engine = provider.GetRequiredService<GameEngine>();
-var renderer = provider.GetRequiredService<ConsoleRenderer>();
-var input = provider.GetRequiredService<ConsoleInputService>();
+var pluginOptions = builder.Configuration.GetSection(PluginOptions.SectionName).Get<PluginOptions>() ?? new PluginOptions();
+pluginOptions.Validate();
+var plugins = PluginCatalog.Load(pluginOptions.ResolveDirectory());
+
+foreach (var factoryType in plugins.FactoryTypes)
+    builder.Services.AddSingleton(typeof(AnimalFactoryBase), factoryType);
+
+builder.Services.AddSingleton<Random>();
+builder.Services.AddSingleton<SpeciesRegistry>();
+builder.Services.AddSingleton<IAnimalFactory, AnimalFactory>();
+builder.Services.AddSingleton<GameWorld>();
+builder.Services.AddSingleton<AnimalMovement>();
+builder.Services.AddSingleton<AnimalBirth>();
+builder.Services.AddSingleton<GameEngine>();
+builder.Services.AddSingleton<ConsoleInputService>();
+builder.Services.AddSingleton<ConsoleRenderer>();
+
+using var host = builder.Build();
+
+var logger = host.Services.GetRequiredService<ILogger<Program>>();
+foreach (var plugin in plugins.Rejected)
+    logger.LogWarning("Plugin {Plugin} skipped: {Reason}", plugin.Name, plugin.Reason);
+logger.LogInformation("Loaded {Count} animal factories from {Directory}", plugins.FactoryTypes.Count, pluginOptions.ResolveDirectory());
+
+await host.StartAsync();
+
+var options = host.Services.GetRequiredService<GameOptions>();
+var engine = host.Services.GetRequiredService<GameEngine>();
+var renderer = host.Services.GetRequiredService<ConsoleRenderer>();
+var input = host.Services.GetRequiredService<ConsoleInputService>();
+var stopping = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
 
 var tick = TimeSpan.FromMilliseconds(options.TickMilliseconds);
 var clock = Stopwatch.StartNew();
@@ -51,9 +79,9 @@ try
     System.Console.Clear();
     renderer.Render(engine.World.Snapshot());
 
-    while (running)
+    while (running && !stopping.IsCancellationRequested)
     {
-        foreach(var command in input.ReadAvailable())
+        foreach (var command in input.ReadAvailable())
         {
             switch (command.Type)
             {
@@ -75,14 +103,14 @@ try
         previous = now;
 
         var updated = false;
-        while(accumulated >= tick)
+        while (accumulated >= tick)
         {
             engine.Tick(tick);
             accumulated -= tick;
             updated = true;
         }
 
-        if(updated)
+        if (updated)
             renderer.Render(engine.World.Snapshot());
     }
 }
@@ -91,4 +119,6 @@ finally
     System.Console.CursorVisible = true;
     System.Console.WriteLine("Game over.");
 }
+
+await host.StopAsync();
 return 0;

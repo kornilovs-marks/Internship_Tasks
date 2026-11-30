@@ -1,12 +1,12 @@
-﻿using Savanna.AnimalsBase.Models;
+﻿using Savanna.AnimalsBase.Behaviors;
 using Savanna.AnimalsBase.Interfaces;
-using Savanna.AnimalsBase.Behaviors;
+using Savanna.AnimalsBase.Models;
 
-namespace Savanna.Core.Behaviors;
+namespace Savanna.Animals.Behaviors;
 
 public class AntelopeBehavior(Random random) : IAnimalBehavior
 {
-    // Method to determine the next position for an antelope based on its current position and the world view
+    // Flees from the nearest animal that can eat it, otherwise wanders
     public AnimalActions ChooseAction(AnimalView animal, IWorldView world)
     {
         var threat = world.FindNearby(animal.Position, animal.VisionRange)
@@ -15,9 +15,9 @@ public class AntelopeBehavior(Random random) : IAnimalBehavior
             .FirstOrDefault();
 
         var direction = threat.Id == Guid.Empty
-            ? Savanna.AnimalsBase.Behaviors.DirectionChoices.Wander(animal.Position, world, random)
-            : Savanna.AnimalsBase.Behaviors.DirectionChoices.TowardOrAway(animal.Position, threat.Position, world, random, away: true);
-        
+            ? DirectionChoices.Wander(animal.Position, world, random)
+            : DirectionChoices.TowardOrAway(animal.Position, threat.Position, world, random, away: true);
+
         return new AnimalActions(direction);
     }
 }
