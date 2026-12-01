@@ -56,7 +56,13 @@ using var host = builder.Build();
 var logger = host.Services.GetRequiredService<ILogger<Program>>();
 foreach (var plugin in plugins.Rejected)
     logger.LogWarning("Plugin {Plugin} skipped: {Reason}", plugin.Name, plugin.Reason);
-logger.LogInformation("Loaded {Count} animal factories from {Directory}", plugins.FactoryTypes.Count, pluginOptions.ResolveDirectory());
+logger.LogInformation("Found {Count} animal factories in {Directory}", plugins.FactoryTypes.Count, pluginOptions.ResolveDirectory());
+
+if (host.Services.GetRequiredService<SpeciesRegistry>().All.Count == 0)
+{
+    System.Console.Error.WriteLine($"No animals found in {pluginOptions.ResolveDirectory()}. Skipped plugins are listed in the Debug output.");
+    return 1;
+}
 
 await host.StartAsync();
 

@@ -9,4 +9,8 @@ public static class Constants
     public const double AntelopeSpeed = 1;
     public const int AntelopeVisionRange = 7;
     public const double AntelopeHealth = 20;
+
+    public const double CheetahSpeed = 2;
+    public const int CheetahVisionRange = 6;
+    public const double CheetahHealth = 20;
 }

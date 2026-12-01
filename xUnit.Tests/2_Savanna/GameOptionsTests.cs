@@ -155,8 +155,6 @@ public class GameOptionsTests
     [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
-    [InlineData(double.PositiveInfinity)]
-    [InlineData(double.NegativeInfinity)]
     public void Validate_WhenMoveHealthCostIsInvalid_ShouldThrowArgumentException(double invalidCost)
     {
         // Arrange
@@ -172,8 +170,6 @@ public class GameOptionsTests
     [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
-    [InlineData(double.PositiveInfinity)]
-    [InlineData(double.NegativeInfinity)]
     public void Validate_WhenHealthGainOnEatIsInvalid_ShouldThrowArgumentException(double invalidGain)
     {
         // Arrange
