@@ -1,0 +1,25 @@
+/* Custom, not bootstrap*/
+.play-area {
+  width: 60%;
+}
+
+.game-panel {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 1.5rem);
+  width: 16rem;
+}
+
+@media (max-width: 1500px) {
+  .game-panel {
+    position: static;
+    width: auto;
+    margin-top: 2rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .play-area {
+    width: 100%;
+  }
+}

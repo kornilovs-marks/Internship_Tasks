@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -7,6 +7,40 @@
     <title>Savanna</title>
   </head>
   <body>
+    <main class="d-flex flex-column align-items-center gap-5 px-3 pt-12 pb-5">
+      <h1 class="text-5xl fw-light mt-12 mb-12">Savanna</h1>
+
+      <div class="play-area position-relative">
+        <div id="board" class="d-grid gap-1 w-100" aria-label="Game board"></div>
+
+        <div class="game-panel vstack gap-3">
+        <section class="border rounded-3 divide-y" aria-label="Game controls">
+          <div class="vstack gap-3 p-4">
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Iteration</div>
+              <div id="iteration" class="text-3xl fw-light font-tabular-nums">0</div>
+            </div>
+            <div class="hstack gap-2">
+              <button id="start-button" type="button" class="btn btn-solid theme-primary flex-fill" disabled>Start</button>
+              <button id="pause-button" type="button" class="btn btn-outline theme-secondary flex-fill" disabled>Pause</button>
+            </div>
+            <div id="game-message" class="fg-danger text-sm d-none" role="alert"></div>
+          </div>
+
+          <div class="vstack gap-3 p-4">
+            <div class="fg-3 text-xs text-uppercase">Add animal</div>
+            <div id="species-buttons" class="vstack gap-2"></div>
+          </div>
+
+          <div class="vstack gap-3 p-4">
+            <div class="fg-3 text-xs text-uppercase">On the board</div>
+            <div id="animal-counts" class="vstack gap-2"></div>
+          </div>
+        </section>
+        
+        </div>
+      </div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
