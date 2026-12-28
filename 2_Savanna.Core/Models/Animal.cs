@@ -13,7 +13,7 @@ public class Animal
     public int VisionRange => Species.VisionRange;
     public IAnimalBehavior Behavior { get; }
     public double MovementCredit { get; set; }
-    public double Health { get; private set; }
+    public double Health { get; set; }
     public double MaxHealth { get; }
     public bool IsAlive => Health > 0;
 
