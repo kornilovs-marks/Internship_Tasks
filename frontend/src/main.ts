@@ -125,7 +125,7 @@ function hasUnsavedProgress(): boolean {
 function render(game: GameSnapshot): void {
   shownGame = game
   currentGameId = game.gameId
-  renderBoard(board, game, species)
+  renderBoard(board, game, species, 'emoji')
   renderCounts(counts, game, species)
   iteration.textContent = String(game.iteration)
   startButton.disabled = !connected || game.isRunning

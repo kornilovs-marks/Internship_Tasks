@@ -10,7 +10,7 @@ public class GameWorld
     private SpeciesRegistry _species;
     public int Width { get; }
     public int Height { get; }
-    internal IReadOnlyList<Animal> Animals => _animals;
+    public IReadOnlyList<Animal> Animals => _animals;
 
     // Constructor that initializes the game world with specified options and validates them
     public GameWorld(GameOptions options, SpeciesRegistry species)

@@ -12,8 +12,14 @@ const speciesBackground: Record<string, string> = {
   Cheetah: 'bg-subtle-warning',
 }
 
+export type AnimalDisplay = 'emoji' | 'letter'
+
+function animalLabel(descriptor: SpeciesDescriptor, display: AnimalDisplay): string {
+  return display === 'emoji' ? descriptor.symbol : descriptor.key.toUpperCase()
+}
+
 // Draws the field as a CSS grid, one cell per position. The cells are created once per field size and only updated afterwards
-export function renderBoard(container: HTMLElement, game: GameSnapshot, species: SpeciesDescriptor[]): void {
+export function renderBoard(container: HTMLElement, game: GameSnapshot, species: SpeciesDescriptor[], display: AnimalDisplay): void {
   const cellCount = game.width * game.height
 
   if (container.childElementCount !== cellCount) {
@@ -21,7 +27,7 @@ export function renderBoard(container: HTMLElement, game: GameSnapshot, species:
     container.replaceChildren(...Array.from({ length: cellCount }, () => document.createElement('div')))
   }
 
-  const symbols = new Map(species.map((descriptor) => [descriptor.id, descriptor.symbol]))
+  const symbols = new Map(species.map((descriptor) => [descriptor.id, animalLabel(descriptor, display)]))
   const animalsByCell = new Map(game.animals.map((animal) => [animal.y * game.width + animal.x, animal]))
 
   Array.from(container.children).forEach((element, index) => {

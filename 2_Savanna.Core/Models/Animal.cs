@@ -16,6 +16,8 @@ public class Animal
     public double Health { get; set; }
     public double MaxHealth { get; }
     public bool IsAlive => Health > 0;
+    public long Age { get; set; }
+    public int OffspringCount { get; set; }
 
     public Animal(SpeciesDescriptor species, Position position, IAnimalBehavior behavior)
     {
