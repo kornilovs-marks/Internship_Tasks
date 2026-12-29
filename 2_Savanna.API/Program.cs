@@ -59,12 +59,12 @@ if (speciesCount == 0)
 else
     app.Logger.LogInformation("Loaded {Count} species from {Directory}", speciesCount, pluginOptions.ResolveDirectory());
 
+// Creates db file with latest migration
 using (var scope = app.Services.CreateScope())
 {
     var database = scope.ServiceProvider.GetRequiredService<SavannaDbContext>().Database;
-    await database.OpenConnectionAsync();
-    app.Logger.LogInformation("Connected to SQLite database {DataSource}", database.GetDbConnection().DataSource);
-    await database.CloseConnectionAsync();
+    await database.MigrateAsync();
+    app.Logger.LogInformation("SQLite database {DataSource} is up to date", database.GetDbConnection().DataSource);
 }
 
 
