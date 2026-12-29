@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Savanna.AnimalsBase.Factories;
@@ -36,6 +37,13 @@ var connectionString = builder.Configuration.GetConnectionString("Savanna")
     ?? throw new InvalidOperationException("Connection string 'Savanna' is missing from appsettings.json.");
 builder.Services.AddDbContext<SavannaDbContext>(options => options.UseSqlite(connectionString));
 
+// ASP.NET Core Identity as JSON API endpoints (no Razor pages); users are stored in the AspNet* tables of SavannaDbContext.
+// AddIdentityApiEndpoints signs in with a cookie or a bearer token and answers 401 instead of redirecting to a login page
+builder.Services.AddAuthorization();
+builder.Services.AddIdentityApiEndpoints<IdentityUser>()
+    .AddEntityFrameworkStores<SavannaDbContext>();
+
+
 // Shared by all games. Random.Shared is thread-safe, so games ticking at the same time can use it
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton<SpeciesRegistry>();
@@ -66,6 +74,12 @@ using (var scope = app.Services.CreateScope())
     await database.MigrateAsync();
     app.Logger.LogInformation("SQLite database {DataSource} is up to date", database.GetDbConnection().DataSource);
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// default endpoint for authentification
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
 
 
 app.MapControllers();
