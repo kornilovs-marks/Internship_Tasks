@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Savanna.AnimalsBase.Factories;
+using Savanna.API.GameHub;
 using Savanna.API.GameRunner;
 using Savanna.Core.Configuration;
 using Savanna.Core.Interfaces;
@@ -34,8 +35,11 @@ builder.Services.AddSingleton<SpeciesRegistry>();
 builder.Services.AddSingleton<IAnimalFactory, AnimalFactory>();
 
 builder.Services.AddSingleton<GameSessionManager>();
+builder.Services.AddSingleton<GameBroadcaster>();
+builder.Services.AddHostedService<GameLoop>();
 
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -50,5 +54,7 @@ else
 
 
 app.MapControllers();
+app.MapHub<GameHub>("/hubs/game");
+
 
 app.Run();
