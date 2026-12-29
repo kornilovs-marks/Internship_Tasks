@@ -18,8 +18,7 @@
 
   <PropertyGroup>
 	<PluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.Console\bin\$(Configuration)\$(TargetFramework)\plugins\$(AssemblyName)\</PluginDeployDir>
-	<!-- The API targets net11.0, so $(TargetFramework) of this project would give the wrong folder -->
-	<ApiPluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.API\bin\$(Configuration)\net11.0\plugins\$(AssemblyName)\</ApiPluginDeployDir>
+	<ApiPluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.API\bin\$(Configuration)\$(TargetFramework)\plugins\$(AssemblyName)\</ApiPluginDeployDir>
   </PropertyGroup>
 
   <Target Name="DeployPlugin" AfterTargets="Build">
