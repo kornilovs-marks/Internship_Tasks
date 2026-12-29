@@ -13,4 +13,7 @@ public sealed record AnimalSnapshot(
     string Species,
     int X,
     int Y,
-    double Health);
+    double Health,
+    double maxHealth,
+    long Age,
+    int OffspringCount);

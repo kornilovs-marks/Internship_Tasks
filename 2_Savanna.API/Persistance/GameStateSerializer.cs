@@ -11,7 +11,7 @@ public static class GameStateSerializer
     public static string Serialize(GameSnapshot snapshot)
     {
         var animals = snapshot.Animals
-            .Select(static animal => new SavedAnimal(animal.Species, animal.X, animal.Y, animal.Health))
+            .Select(static animal => new SavedAnimal(animal.Species, animal.X, animal.Y, animal.Health, animal.Age, animal.OffspringCount))
             .ToArray();
 
         var state = new GameState(GameState.CurrentVersion, snapshot.Width, snapshot.Height, snapshot.Iteration, animals);

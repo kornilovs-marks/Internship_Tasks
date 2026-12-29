@@ -13,6 +13,9 @@ export interface AnimalSnapshot {
   x: number
   y: number
   health: number
+  maxHealth: number
+  age: number
+  offspringCount: number
 }
 
 // Savanna.API.GameRunner.GameSnapshot

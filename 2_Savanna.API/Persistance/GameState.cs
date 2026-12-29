@@ -5,4 +5,4 @@ public sealed record GameState(int Version, int Width, int Height, long Iteratio
     public const int CurrentVersion = 1;
 }
 
-public sealed record SavedAnimal(string Species, int X, int Y, double Health);
+public sealed record SavedAnimal(string Species, int X, int Y, double Health, long Age = 0, int OffspringCount = 0);

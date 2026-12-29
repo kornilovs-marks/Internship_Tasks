@@ -62,14 +62,23 @@ public sealed class GameSession : IDisposable
     {
         lock (_gate)
         {
-            var world = _engine.World.Snapshot();
+            var world = _engine.World;
             var animals = world.Animals
-                .Select(static animal => new AnimalSnapshot(animal.Id, animal.Species.Value, animal.Position.x, animal.Position.y, animal.Health))
+                .Select(static animal => new AnimalSnapshot(
+                    animal.Id,
+                    animal.SpeciesId.Value,
+                    animal.Position.x,
+                    animal.Position.y,
+                    animal.Health,
+                    animal.MaxHealth,
+                    animal.Age,
+                    animal.OffspringCount))
                 .ToArray();
 
             return new GameSnapshot(Id, world.Width, world.Height, Iteration, IsRunning, animals);
         }
     }
+
 
     // Puts the animals of a saved game on the field; species that are no longer installed and positions outside the field are skipped
     public void Load(GameState state)
