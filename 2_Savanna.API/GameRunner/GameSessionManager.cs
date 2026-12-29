@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using Savanna.API.Persistence;
 
 namespace Savanna.API.GameRunner;
 
@@ -10,6 +11,16 @@ public sealed class GameSessionManager(IServiceScopeFactory scopes)
     public IEnumerable<GameSession> All => _games.Values;
 
     public GameSession Start() => Add(new GameSession(scopes.CreateScope(), Guid.NewGuid()));
+
+    public GameSession Restore(Guid gameId, string stateJson)
+    {
+        var state = GameStateSerializer.Deserialize(stateJson);
+        Stop(gameId);
+
+        var session = new GameSession(scopes.CreateScope(), gameId);
+        session.Load(state);
+        return Add(session);
+    }
 
     public GameSession? Get(Guid gameId) => _games.GetValueOrDefault(gameId);
 

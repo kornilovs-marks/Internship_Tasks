@@ -43,6 +43,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddIdentityApiEndpoints<IdentityUser>()
     .AddEntityFrameworkStores<SavannaDbContext>();
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IGameSaveRepository, GameSaveRepository>();
 
 // Shared by all games. Random.Shared is thread-safe, so games ticking at the same time can use it
 builder.Services.AddSingleton(Random.Shared);

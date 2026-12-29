@@ -21,6 +21,21 @@ public sealed class GameHub(GameSessionManager sessions, SpeciesRegistry species
         return session.Snapshot();
     }
 
+    public async Task<GameSnapshot> JoinGame(Guid gameId)
+    {
+        var session = sessions.Get(gameId) ?? throw new HubException("That game is not running anymore.");
+
+        if (Context.Items.TryGetValue(GameIdKey, out var value) && value is Guid currentId && currentId != gameId)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(currentId));
+            sessions.Stop(currentId);
+        }
+
+        Context.Items[GameIdKey] = session.Id;
+        await Groups.AddToGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(session.Id));
+        return session.Snapshot();
+    }
+
     public GameSnapshot Start()
     {
         var session = CurrentGame();

@@ -1,4 +1,5 @@
 ﻿using Savanna.AnimalsBase.Models;
+using Savanna.API.Persistence;
 using Savanna.Core.Interfaces;
 using Savanna.Core.Services;
 
@@ -69,6 +70,32 @@ public sealed class GameSession : IDisposable
             return new GameSnapshot(Id, world.Width, world.Height, Iteration, IsRunning, animals);
         }
     }
+
+    // Puts the animals of a saved game on the field; species that are no longer installed and positions outside the field are skipped
+    public void Load(GameState state)
+    {
+        var factory = _scope.ServiceProvider.GetRequiredService<IAnimalFactory>();
+        var species = _scope.ServiceProvider.GetRequiredService<SpeciesRegistry>();
+
+        lock (_gate)
+        {
+            Iteration = state.Iteration;
+
+            foreach (var saved in state.Animals)
+            {
+                var id = new SpeciesId(saved.Species);
+                var position = new Position(saved.X, saved.Y);
+
+                if (!species.TryGet(id, out _) || !_engine.World.Contains(position))
+                    continue;
+
+                var animal = factory.Create(id, position);
+                animal.Health = Math.Clamp(saved.Health, 0, animal.MaxHealth);
+                _engine.World.Add(animal);
+            }
+        }
+    }
+
 
     public void Dispose() => _scope.Dispose();
 }
