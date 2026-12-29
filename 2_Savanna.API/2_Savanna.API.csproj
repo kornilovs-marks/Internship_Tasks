@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\2_Savanna.AnimalsBase\2_Savanna.AnimalsBase.csproj" />
     <ProjectReference Include="..\2_Savanna.Core\2_Savanna.Core.csproj" />
     <ProjectReference Include="..\2_Savanna.Animals\2_Savanna.Animals.csproj" ReferenceOutputAssembly="false" />

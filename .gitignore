@@ -364,3 +364,8 @@ FodyWeavers.xsd
 
 # game saves
 game_of_life_save.json
+
+# SQlite
+*.db
+*.db-shm
+*.db-wal

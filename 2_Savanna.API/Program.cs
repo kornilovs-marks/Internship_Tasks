@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Savanna.AnimalsBase.Factories;
 using Savanna.API.GameHub;
 using Savanna.API.GameRunner;
+using Savanna.API.Persistence;
 using Savanna.Core.Configuration;
 using Savanna.Core.Interfaces;
 using Savanna.Core.Models;
@@ -29,6 +31,11 @@ builder.Services.AddScoped<AnimalMovement>();
 builder.Services.AddScoped<AnimalBirth>();
 builder.Services.AddScoped<GameEngine>();
 
+// SQLite file path comes from ConnectionStrings:Savanna; a relative path is resolved from the folder the API runs in
+var connectionString = builder.Configuration.GetConnectionString("Savanna")
+    ?? throw new InvalidOperationException("Connection string 'Savanna' is missing from appsettings.json.");
+builder.Services.AddDbContext<SavannaDbContext>(options => options.UseSqlite(connectionString));
+
 // Shared by all games. Random.Shared is thread-safe, so games ticking at the same time can use it
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton<SpeciesRegistry>();
@@ -51,6 +58,14 @@ if (speciesCount == 0)
     app.Logger.LogError("No animals found in {Directory}; games will start with nothing to add", pluginOptions.ResolveDirectory());
 else
     app.Logger.LogInformation("Loaded {Count} species from {Directory}", speciesCount, pluginOptions.ResolveDirectory());
+
+using (var scope = app.Services.CreateScope())
+{
+    var database = scope.ServiceProvider.GetRequiredService<SavannaDbContext>().Database;
+    await database.OpenConnectionAsync();
+    app.Logger.LogInformation("Connected to SQLite database {DataSource}", database.GetDbConnection().DataSource);
+    await database.CloseConnectionAsync();
+}
 
 
 app.MapControllers();
