@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Savanna.AnimalsBase.Factories;
+using Savanna.API.GameRunner;
 using Savanna.Core.Configuration;
 using Savanna.Core.Interfaces;
 using Savanna.Core.Models;
@@ -21,10 +22,18 @@ var plugins = PluginCatalog.Load(pluginOptions.ResolveDirectory());
 foreach (var factoryType in plugins.FactoryTypes)
     builder.Services.AddSingleton(typeof(AnimalFactoryBase), factoryType);
 
+// Every GameSession owns a DI scope, so each game has its own world, engine and birth tracking
+builder.Services.AddScoped<GameWorld>();
+builder.Services.AddScoped<AnimalMovement>();
+builder.Services.AddScoped<AnimalBirth>();
+builder.Services.AddScoped<GameEngine>();
+
 // Shared by all games. Random.Shared is thread-safe, so games ticking at the same time can use it
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton<SpeciesRegistry>();
 builder.Services.AddSingleton<IAnimalFactory, AnimalFactory>();
+
+builder.Services.AddSingleton<GameSessionManager>();
 
 builder.Services.AddControllers();
 
