@@ -4,8 +4,10 @@ import { renderBoard, renderCounts, renderSpeciesButtons } from './components/bo
 import type { GameSnapshot, SpeciesDescriptor } from './models/world.ts'
 import { GameConnection } from './services/gameConnection.ts'
 import { fetchSpecies } from './services/speciesApi.ts'
+import { SavePanel } from './components/savePanel.ts'
 import { UserMenu } from './components/userMenu.ts'
 import { AuthDialog } from './components/authDialog.ts'
+import { ConfirmDialog } from './components/confirmDialog.ts'
 import { logout } from './services/authApi.ts'
 
 
@@ -25,21 +27,49 @@ const message = element('#game-message')
 
 let species: SpeciesDescriptor[] = []
 let connected = false
-// The game on the board. Pushed states of any other game (one that just ended) are ignored
 let currentGameId: string | null = null
+let shownGame: GameSnapshot | null = null
+let savedState: string | null = null
+
 
 function showSignedIn(email: string): void {
   userMenu.showSignedIn(email)
+  void savePanel.showSignedIn()
 }
 
 async function signOut(): Promise<void> {
+  if (hasUnsavedProgress() && !(await leaveDialog.ask())) return
+
   try {
     await logout()
     userMenu.showSignedOut()
+    savePanel.showSignedOut()
+
+    // Logging out clears the board: the server ends the current game and starts an empty one at iteration 0
+    if (connected) await send(() => game.createGame())
   } catch (error) {
     showMessage(error instanceof Error ? error.message : String(error))
   }
 }
+
+// Save Game and load Previous Game, shown only to signed-in users
+const savePanel = new SavePanel(
+  {
+    section: element('#save-section'),
+    saveButton: element('#save-button'),
+    loadButton: element('#load-button'),
+    status: element('#save-status'),
+  },
+  {
+    currentGameId: () => currentGameId,
+    joinGame: (gameId) => game.joinGame(gameId),
+    showGame: (loaded) => {
+      render(loaded)
+      showMessage(null)
+    },
+    onSaved: markSaved,
+  },
+)
 
 
 // Sign-in: the top-right button opens the login dialog; once signed in it shows the email with a Log out menu
@@ -68,13 +98,32 @@ const authDialog = new AuthDialog(
   showSignedIn,
 )
 
+const leaveDialog = new ConfirmDialog({
+  dialog: element('#leave-dialog'),
+  proceedButton: element('#leave-proceed'),
+})
 
 function showMessage(text: string | null): void {
   message.textContent = text ?? ''
   message.classList.toggle('d-none', text === null)
 }
 
+function stateKey(game: GameSnapshot): string {
+  return JSON.stringify([game.gameId, game.iteration, game.animals])
+}
+
+function markSaved(): void {
+  savedState = shownGame ? stateKey(shownGame) : null
+}
+
+function hasUnsavedProgress(): boolean {
+  if (!shownGame) return false
+  const empty = shownGame.iteration === 0 && shownGame.animals.length === 0
+  return !empty && stateKey(shownGame) !== savedState
+}
+
 function render(game: GameSnapshot): void {
+  shownGame = game
   currentGameId = game.gameId
   renderBoard(board, game, species)
   renderCounts(counts, game, species)
@@ -139,5 +188,9 @@ async function startUp(): Promise<void> {
     showMessage(`Cannot reach Savanna.API (${reason}). Is it running?`)
   }
 }
+
+window.addEventListener('beforeunload', (event) => {
+  if (hasUnsavedProgress()) event.preventDefault()
+})
 
 void startUp()

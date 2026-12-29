@@ -29,6 +29,10 @@ export class GameConnection {
     return this.connection.invoke<GameSnapshot>('Start')
   }
 
+  joinGame(gameId: string): Promise<GameSnapshot> {
+    return this.connection.invoke<GameSnapshot>('JoinGame', gameId)
+  }
+
   pause(): Promise<GameSnapshot> {
     return this.connection.invoke<GameSnapshot>('Pause')
   }
