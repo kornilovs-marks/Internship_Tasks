@@ -2,6 +2,8 @@ import 'bootstrap/dist/css/bootstrap.css'
 import './style.css'
 import { renderBoard, renderCounts, renderSpeciesButtons } from './components/board.ts'
 import type { GameSnapshot, SpeciesDescriptor } from './models/world.ts'
+import { GameConnection } from './services/gameConnection.ts'
+import { fetchSpecies } from './services/speciesApi.ts'
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector)
@@ -13,35 +15,84 @@ const board = element('#board')
 const counts = element('#animal-counts')
 const iteration = element('#iteration')
 const speciesButtons = element('#species-buttons')
+const startButton = element<HTMLButtonElement>('#start-button')
+const pauseButton = element<HTMLButtonElement>('#pause-button')
+const message = element('#game-message')
 
-// Sample data until Savanna.API is available. Deleted in step 6
-const sampleSpecies: SpeciesDescriptor[] = [
-  { id: 'Antelope', displayName: 'Antelope', symbol: '🦌', key: 'A' },
-  { id: 'Lion', displayName: 'Lion', symbol: '🦁', key: 'L' },
-  { id: 'Cheetah', displayName: 'Cheetah', symbol: '🐆', key: 'C' },
-]
+let species: SpeciesDescriptor[] = []
+let connected = false
+// The game on the board. Pushed states of any other game (one that just ended) are ignored
+let currentGameId: string | null = null
 
-const sampleGame: GameSnapshot = {
-  gameId: 'sample-game',
-  width: 20,
-  height: 12,
-  iteration: 42,
-  isRunning: false,
-  animals: [
-    { id: 'antelope-1', species: 'Antelope', x: 0, y: 0, health: 20 },
-    { id: 'antelope-2', species: 'Antelope', x: 7, y: 3, health: 14.5 },
-    { id: 'antelope-3', species: 'Antelope', x: 12, y: 8, health: 9 },
-    { id: 'lion-1', species: 'Lion', x: 4, y: 5, health: 17.5 },
-    { id: 'lion-2', species: 'Lion', x: 19, y: 11, health: 6 },
-    { id: 'cheetah-1', species: 'Cheetah', x: 15, y: 2, health: 11.5 },
-  ],
+function showMessage(text: string | null): void {
+  message.textContent = text ?? ''
+  message.classList.toggle('d-none', text === null)
 }
 
 function render(game: GameSnapshot): void {
-  renderBoard(board, game, sampleSpecies)
-  renderCounts(counts, game, sampleSpecies)
+  currentGameId = game.gameId
+  renderBoard(board, game, species)
+  renderCounts(counts, game, species)
   iteration.textContent = String(game.iteration)
+  startButton.disabled = !connected || game.isRunning
+  pauseButton.disabled = !connected || !game.isRunning
 }
 
-renderSpeciesButtons(speciesButtons, sampleSpecies, (speciesId) => console.log(`Add ${speciesId}`))
-render(sampleGame)
+function setControlsEnabled(enabled: boolean): void {
+  connected = enabled
+  speciesButtons.querySelectorAll('button').forEach((button) => (button.disabled = !enabled))
+  if (!enabled) {
+    startButton.disabled = true
+    pauseButton.disabled = true
+  }
+}
+
+const game = new GameConnection((pushed) => {
+  if (pushed.gameId === currentGameId) render(pushed)
+}, () => {
+  setControlsEnabled(false)
+  showMessage('Lost the connection to the server. Reload the page to start a new game.')
+})
+
+// Runs a hub call and draws the state it returns; errors are shown under the buttons
+async function send(action: () => Promise<GameSnapshot>): Promise<void> {
+  try {
+    render(await action())
+    showMessage(null)
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : String(error))
+  }
+}
+
+function addAnimal(speciesId: string): void {
+  if (connected) void send(() => game.addAnimal(speciesId))
+}
+
+startButton.addEventListener('click', () => void send(() => game.start()))
+pauseButton.addEventListener('click', () => void send(() => game.pause()))
+
+// Same keys as the console app: each species' key adds one of it (not while typing in an input)
+document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.target instanceof HTMLInputElement) return
+  const match = species.find((descriptor) => descriptor.key.toLowerCase() === event.key.toLowerCase())
+  if (match) addAnimal(match.id)
+})
+
+async function startUp(): Promise<void> {
+  try {
+    species = await fetchSpecies()
+    renderSpeciesButtons(speciesButtons, species, addAnimal)
+    setControlsEnabled(false)
+
+    await game.connect()
+    setControlsEnabled(true)
+    render(await game.createGame())
+  } catch (error) {
+    setControlsEnabled(false)
+    const reason = error instanceof Error ? error.message : String(error)
+    showMessage(`Cannot reach Savanna.API (${reason}). Is it running?`)
+  }
+}
+
+void startUp()
