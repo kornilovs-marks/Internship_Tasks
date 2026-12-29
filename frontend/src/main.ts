@@ -4,6 +4,10 @@ import { renderBoard, renderCounts, renderSpeciesButtons } from './components/bo
 import type { GameSnapshot, SpeciesDescriptor } from './models/world.ts'
 import { GameConnection } from './services/gameConnection.ts'
 import { fetchSpecies } from './services/speciesApi.ts'
+import { UserMenu } from './components/userMenu.ts'
+import { AuthDialog } from './components/authDialog.ts'
+import { logout } from './services/authApi.ts'
+
 
 function element<T extends HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector)
@@ -23,6 +27,47 @@ let species: SpeciesDescriptor[] = []
 let connected = false
 // The game on the board. Pushed states of any other game (one that just ended) are ignored
 let currentGameId: string | null = null
+
+function showSignedIn(email: string): void {
+  userMenu.showSignedIn(email)
+}
+
+async function signOut(): Promise<void> {
+  try {
+    await logout()
+    userMenu.showSignedOut()
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : String(error))
+  }
+}
+
+
+// Sign-in: the top-right button opens the login dialog; once signed in it shows the email with a Log out menu
+const userMenu = new UserMenu(
+  {
+    signInButton: element('#sign-in-button'),
+    userMenu: element('#user-menu'),
+    userMenuButton: element('#user-menu-button'),
+    logoutButton: element('#logout-button'),
+  },
+  () => authDialog.open(),
+  () => void signOut(),
+)
+
+const authDialog = new AuthDialog(
+  {
+    dialog: element('#auth-dialog'),
+    title: element('#auth-dialog-title'),
+    loginForm: element('#login-form'),
+    registerForm: element('#register-form'),
+    loginMessage: element('#login-message'),
+    registerMessage: element('#register-message'),
+    showRegister: element('#show-register'),
+    showLogin: element('#show-login'),
+  },
+  showSignedIn,
+)
+
 
 function showMessage(text: string | null): void {
   message.textContent = text ?? ''

@@ -7,6 +7,59 @@
     <title>Savanna</title>
   </head>
   <body>
+    <div class="position-fixed top-0 end-0 p-4">
+      <button id="sign-in-button" type="button" class="btn btn-outline theme-secondary">Sign up / Log in</button>
+
+      <div id="user-menu" class="position-relative d-none">
+        <button id="user-menu-button" type="button" class="btn btn-subtle theme-secondary" aria-haspopup="menu"></button>
+        <div class="menu">
+          <button id="logout-button" type="button" class="menu-item">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="auth-dialog" class="dialog dialog-sm" aria-labelledby="auth-dialog-title">
+      <div class="dialog-header">
+        <h2 id="auth-dialog-title" class="dialog-title">Log in</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+      </div>
+
+      <form id="login-form" class="dialog-body vstack gap-4">
+        <div class="form-field">
+          <label for="login-email" class="form-label">Email</label>
+          <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="form-field">
+          <label for="login-password" class="form-label">Password</label>
+          <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <div id="login-message" class="text-sm d-none" role="status"></div>
+        <button type="submit" class="btn btn-solid theme-primary">Log in</button>
+        <div class="text-sm fg-3 text-center">
+          No account yet?
+          <button id="show-register" type="button" class="btn btn-link p-0 align-baseline">Create new account</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="dialog-body vstack gap-4 d-none">
+        <div class="form-field">
+          <label for="register-email" class="form-label">Email</label>
+          <input id="register-email" name="email" type="email" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="form-field">
+          <label for="register-password" class="form-label">Password</label>
+          <input id="register-password" name="password" type="password" class="form-control" autocomplete="new-password" required />
+          <div class="form-text">At least 6 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.</div>
+        </div>
+        <div id="register-message" class="text-sm d-none" role="alert"></div>
+        <button type="submit" class="btn btn-solid theme-primary">Create</button>
+        <div class="text-sm fg-3 text-center">
+          Already have an account?
+          <button id="show-login" type="button" class="btn btn-link p-0 align-baseline">Log in</button>
+        </div>
+      </form>
+    </dialog>
+
     <main class="d-flex flex-column align-items-center gap-5 px-3 pt-12 pb-5">
       <h1 class="text-5xl fw-light mt-12 mb-12">Savanna</h1>
 
@@ -37,7 +90,7 @@
             <div id="animal-counts" class="vstack gap-2"></div>
           </div>
         </section>
-        
+
         </div>
       </div>
     </main>
