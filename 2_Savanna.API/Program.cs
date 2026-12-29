@@ -1,0 +1,45 @@
+using Microsoft.Extensions.Options;
+using Savanna.AnimalsBase.Factories;
+using Savanna.Core.Configuration;
+using Savanna.Core.Interfaces;
+using Savanna.Core.Models;
+using Savanna.Core.Plugins;
+using Savanna.Core.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions<GameOptions>()
+    .BindConfiguration("Game")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<GameOptions>, GameOptionsValidator>();
+builder.Services.AddSingleton(static provider => provider.GetRequiredService<IOptions<GameOptions>>().Value);
+
+var pluginOptions = builder.Configuration.GetSection(PluginOptions.SectionName).Get<PluginOptions>() ?? new PluginOptions();
+pluginOptions.Validate();
+var plugins = PluginCatalog.Load(pluginOptions.ResolveDirectory());
+
+foreach (var factoryType in plugins.FactoryTypes)
+    builder.Services.AddSingleton(typeof(AnimalFactoryBase), factoryType);
+
+// Shared by all games. Random.Shared is thread-safe, so games ticking at the same time can use it
+builder.Services.AddSingleton(Random.Shared);
+builder.Services.AddSingleton<SpeciesRegistry>();
+builder.Services.AddSingleton<IAnimalFactory, AnimalFactory>();
+
+builder.Services.AddControllers();
+
+var app = builder.Build();
+
+foreach (var plugin in plugins.Rejected)
+    app.Logger.LogWarning("Plugin {Plugin} skipped: {Reason}", plugin.Name, plugin.Reason);
+
+var speciesCount = app.Services.GetRequiredService<SpeciesRegistry>().All.Count;
+if (speciesCount == 0)
+    app.Logger.LogError("No animals found in {Directory}; games will start with nothing to add", pluginOptions.ResolveDirectory());
+else
+    app.Logger.LogInformation("Loaded {Count} species from {Directory}", speciesCount, pluginOptions.ResolveDirectory());
+
+
+app.MapControllers();
+
+app.Run();

@@ -30,8 +30,7 @@ export function renderBoard(container: HTMLElement, game: GameSnapshot, species:
 
     cell.className = `${CellClass} ${animal ? (speciesBackground[animal.species] ?? UnknownSpeciesClass) : EmptyCellClass}`
     cell.textContent = animal ? (symbols.get(animal.species) ?? UnknownSymbol) : ''
-    cell.title = animal ? `${animal.species} (HP ${animal.health.toFixed(1)})` : ''
-    cell.classList.toggle('board-animal', animal !== undefined)
+    cell.title = animal ? `${animal.species} (HP ${animal.health.toFixed(1)}): click for details` : ''
   })
 }
 
