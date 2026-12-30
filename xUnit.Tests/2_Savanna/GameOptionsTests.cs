@@ -4,6 +4,7 @@ using Savanna.Core.Constants;
 
 namespace xUnit.Tests.Savanna;
 
+// GameOptions holds world settings only; species stats (speed, vision, health) live in each plugin's descriptor
 [Trait("Category", "Configuration")]
 public class GameOptionsTests
 {
@@ -17,12 +18,12 @@ public class GameOptionsTests
         options.FieldWidth.Should().Be(GameDefaults.FieldWidth);
         options.FieldHeight.Should().Be(GameDefaults.FieldHeight);
         options.TickMilliseconds.Should().Be(GameDefaults.TickMilliseconds);
+        options.RoundMilliseconds.Should().Be(GameDefaults.RoundMilliseconds);
 
-        options.AntelopeSpeed.Should().Be(GameDefaults.AntelopeSpeed);
-        options.AntelopeVision.Should().Be(GameDefaults.AntelopeVisionRange);
-
-        options.LionSpeed.Should().Be(GameDefaults.LionSpeed);
-        options.LionVision.Should().Be(GameDefaults.LionVisionRange);
+        options.BirthRange.Should().Be(GameDefaults.BirthRange);
+        options.BirthRoundsRequired.Should().Be(GameDefaults.BirthRoundsRequired);
+        options.HealthGainOnEat.Should().Be(GameDefaults.HealthGainOnEat);
+        options.MoveHealthCost.Should().Be(GameDefaults.MoveHealthCost);
     }
 
     [Fact]
@@ -42,20 +43,18 @@ public class GameOptionsTests
     public void Validate_WhenValuesAreSmallestAllowed_ShouldNotThrow()
     {
         // Arrange
-        int smallestSize = 1;
-        int smallestTick = 1;
-        int smallestVision = 1;
-        double smallestSpeed = double.Epsilon;
+        int smallestPositiveInt = 1;
 
         var options = new GameOptions
         {
-            FieldWidth = smallestSize,
-            FieldHeight = smallestSize,
-            TickMilliseconds = smallestTick,
-            AntelopeSpeed = smallestSpeed,
-            AntelopeVision = smallestVision,
-            LionSpeed = smallestSpeed,
-            LionVision = smallestVision
+            FieldWidth = smallestPositiveInt,
+            FieldHeight = smallestPositiveInt,
+            TickMilliseconds = smallestPositiveInt,
+            RoundMilliseconds = smallestPositiveInt,
+            BirthRoundsRequired = smallestPositiveInt,
+            BirthRange = 0,
+            MoveHealthCost = 0,
+            HealthGainOnEat = 0
         };
 
         // Act
@@ -113,11 +112,10 @@ public class GameOptionsTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(double.NaN)]
-    public void Validate_WhenAntelopeSpeedIsInvalid_ShouldThrowArgumentException(double invalidSpeed)
+    public void Validate_WhenRoundMillisecondsIsNotPositive_ShouldThrowArgumentException(int invalidRound)
     {
         // Arrange
-        var options = new GameOptions { AntelopeSpeed = invalidSpeed };
+        var options = new GameOptions { RoundMilliseconds = invalidRound };
 
         // Act
         Action act = () => options.Validate();
@@ -128,12 +126,39 @@ public class GameOptionsTests
 
     [Theory]
     [InlineData(0)]
+    [InlineData(-1)]
+    public void Validate_WhenBirthRoundsRequiredIsNotPositive_ShouldThrowArgumentException(int invalidRounds)
+    {
+        // Arrange
+        var options = new GameOptions { BirthRoundsRequired = invalidRounds };
+
+        // Act
+        Action act = () => options.Validate();
+
+        // Assert
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Validate_WhenBirthRangeIsNegative_ShouldThrowArgumentException()
+    {
+        // Arrange
+        var options = new GameOptions { BirthRange = -1 };
+
+        // Act
+        Action act = () => options.Validate();
+
+        // Assert
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]
-    public void Validate_WhenLionSpeedIsInvalid_ShouldThrowArgumentException(double invalidSpeed)
+    public void Validate_WhenMoveHealthCostIsInvalid_ShouldThrowArgumentException(double invalidCost)
     {
         // Arrange
-        var options = new GameOptions { LionSpeed = invalidSpeed };
+        var options = new GameOptions { MoveHealthCost = invalidCost };
 
         // Act
         Action act = () => options.Validate();
@@ -143,27 +168,12 @@ public class GameOptionsTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(-1)]
-    public void Validate_WhenAntelopeVisionIsNotPositive_ShouldThrowArgumentException(int invalidVision)
+    [InlineData(double.NaN)]
+    public void Validate_WhenHealthGainOnEatIsInvalid_ShouldThrowArgumentException(double invalidGain)
     {
         // Arrange
-        var options = new GameOptions { AntelopeVision = invalidVision };
-
-        // Act
-        Action act = () => options.Validate();
-
-        // Assert
-        act.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Validate_WhenLionVisionIsNotPositive_ShouldThrowArgumentException(int invalidVision)
-    {
-        // Arrange
-        var options = new GameOptions { LionVision = invalidVision };
+        var options = new GameOptions { HealthGainOnEat = invalidGain };
 
         // Act
         Action act = () => options.Validate();
