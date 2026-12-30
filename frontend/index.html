@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Savanna</title>
+  </head>
+  <body>
+    <div class="position-fixed top-0 end-0 p-4">
+      <button id="sign-in-button" type="button" class="btn btn-outline theme-secondary">Sign up / Log in</button>
+
+      <div id="user-menu" class="position-relative d-none">
+        <button id="user-menu-button" type="button" class="btn btn-subtle theme-secondary" aria-haspopup="menu"></button>
+        <div class="menu">
+          <button id="logout-button" type="button" class="menu-item">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="auth-dialog" class="dialog dialog-sm" aria-labelledby="auth-dialog-title">
+      <div class="dialog-header">
+        <h2 id="auth-dialog-title" class="dialog-title">Log in</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+      </div>
+
+      <form id="login-form" class="dialog-body vstack gap-4">
+        <div class="form-field">
+          <label for="login-email" class="form-label">Email</label>
+          <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" required autofocus />
+        </div>
+        <div class="form-field">
+          <label for="login-password" class="form-label">Password</label>
+          <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <div id="login-message" class="text-sm d-none" role="status"></div>
+        <button type="submit" class="btn btn-solid theme-primary">Log in</button>
+        <div class="text-sm fg-3 text-center">
+          No account yet?
+          <button id="show-register" type="button" class="btn btn-link p-0 align-baseline">Create new account</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="dialog-body vstack gap-4 d-none">
+        <div class="form-field">
+          <label for="register-email" class="form-label">Email</label>
+          <input id="register-email" name="email" type="email" class="form-control" autocomplete="username" required />
+        </div>
+        <div class="form-field">
+          <label for="register-password" class="form-label">Password</label>
+          <input id="register-password" name="password" type="password" class="form-control" autocomplete="new-password" required />
+          <div class="form-text">At least 6 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.</div>
+        </div>
+        <div id="register-message" class="text-sm d-none" role="alert"></div>
+        <button type="submit" class="btn btn-solid theme-primary">Create</button>
+        <div class="text-sm fg-3 text-center">
+          Already have an account?
+          <button id="show-login" type="button" class="btn btn-link p-0 align-baseline">Log in</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="leave-dialog" class="dialog dialog-sm" aria-labelledby="leave-dialog-title">
+      <div class="dialog-header">
+        <h2 id="leave-dialog-title" class="dialog-title">Leave the game?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
+      </div>
+      <div class="dialog-body vstack gap-4">
+        <p class="mb-0">You are going to lose your progress. Anything since your last save will be gone.</p>
+        <div class="hstack gap-2 justify-content-end">
+          <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">Cancel</button>
+          <button id="leave-proceed" type="button" class="btn btn-solid theme-danger">Proceed</button>
+        </div>
+      </div>
+    </dialog>
+
+    <main class="d-flex flex-column align-items-center gap-5 px-3 pt-12 pb-5">
+      <h1 class="text-5xl fw-light mt-12 mb-12">Savanna</h1>
+
+      <div class="play-area position-relative">
+        <div id="board" class="d-grid gap-1 w-100" aria-label="Game board"></div>
+
+        <section id="animal-details" class="border rounded-3 p-4 mt-5" aria-label="Selected animal">
+          <div data-details="hint" aria-live="polite" class="fg-3 text-sm text-center">Click an animal on the board to see its details.</div>
+          <div data-details="stats" class="d-grid grid-cols-2 md:grid-cols-4 gap-4 d-none">
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Species</div>
+              <div data-details="species" class="text-lg"></div>
+            </div>
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Age</div>
+              <div data-details="age" class="text-lg font-tabular-nums"></div>
+            </div>
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Health</div>
+              <div data-details="health" class="text-lg font-tabular-nums"></div>
+            </div>
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Offspring</div>
+              <div data-details="offspring" class="text-lg font-tabular-nums"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="game-panel vstack gap-3">
+        <section class="border rounded-3 divide-y" aria-label="Game controls">
+          <div class="vstack gap-3 p-4">
+            <div class="vstack gap-1">
+              <div class="fg-3 text-xs text-uppercase">Iteration</div>
+              <div id="iteration" class="text-3xl fw-light font-tabular-nums">0</div>
+            </div>
+            <div class="hstack gap-2">
+              <button id="start-button" type="button" class="btn btn-solid theme-primary flex-fill" disabled>Start</button>
+              <button id="pause-button" type="button" class="btn btn-outline theme-secondary flex-fill" disabled>Pause</button>
+            </div>
+            <div id="game-message" class="fg-danger text-sm d-none" role="alert"></div>
+          </div>
+
+          <div id="save-section" class="vstack gap-3 p-4 d-none">
+            <div class="fg-3 text-xs text-uppercase">Your saves</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="save-button" type="button" class="btn btn-outline theme-primary flex-fill">Save Game</button>
+              <button id="load-button" type="button" class="btn btn-outline theme-secondary flex-fill d-none">Load Previous Game</button>
+            </div>
+            <div id="save-status" class="text-sm d-none" role="status"></div>
+          </div>
+
+          <div class="vstack gap-3 p-4">
+            <div class="fg-3 text-xs text-uppercase">Add animal</div>
+            <div id="species-buttons" class="vstack gap-2"></div>
+          </div>
+
+          <div class="vstack gap-3 p-4">
+            <div class="fg-3 text-xs text-uppercase">On the board</div>
+            <div id="animal-counts" class="vstack gap-2"></div>
+          </div>
+        </section>
+
+        <div class="d-flex align-items-center justify-content-between gap-3 border rounded-3 p-4">
+          <label for="display-toggle" class="vstack gap-1">
+            <span>Change Animal Display</span>
+            <span id="display-mode" class="fg-3 text-sm">Showing emojis</span>
+          </label>
+          <div class="switch">
+            <input id="display-toggle" type="checkbox" role="switch" />
+          </div>
+        </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

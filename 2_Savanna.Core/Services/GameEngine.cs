@@ -41,7 +41,14 @@ public class GameEngine(GameWorld world, IAnimalFactory factory, Random random, 
 
         ResolveCatches(plans);
         RemoveDead();
+        GrowOlder();
         _births.AdvanceRounds(elapsed);
+    }
+
+    private void GrowOlder()
+    {
+        foreach (var animal in world.Animals)
+            animal.Age++;
     }
 
     // Resolves all catched animals

@@ -536,6 +536,55 @@ public class GameEngineTests
         countAfterLastTick.Should().Be(3);
     }
 
+    [Fact]
+    public void Tick_WhenAnimalSurvives_ShouldGrowOneTickOlder()
+    {
+        // Arrange
+        int ticks = 4;
+
+        GameWorld world = CreateWorld(5, 5);
+        Animal animal = CreateAnimal(Role.Prey, new Position(2, 2), StandStillSpeed);
+        world.Add(animal);
+
+        GameEngine engine = CreateEngine(world);
+
+        // Act
+        for (int i = 0; i < ticks; i++)
+            engine.Tick(Tick);
+
+        // Assert
+        animal.Age.Should().Be(ticks);
+    }
+
+    [Theory]
+    [InlineData(Role.Prey)]
+    [InlineData(Role.Predator)]
+    public void Tick_WhenBirthHappens_ShouldCountOffspringForBothParentsAndStartNewbornAtZero(Role role)
+    {
+        // Arrange
+        int roundsRequired = 3;
+
+        GameWorld world = CreateWorld(5, 5);
+        Animal first = CreateAnimal(role, new Position(2, 2), StandStillSpeed);
+        Animal second = CreateAnimal(role, new Position(3, 2), StandStillSpeed);
+        world.Add(first);
+        world.Add(second);
+
+        GameEngine engine = CreateEngine(world, OneRoundPerTick(roundsRequired));
+
+        // Act
+        for (int i = 0; i < roundsRequired; i++)
+            engine.Tick(Tick);
+
+        // Assert
+        Animal newborn = world.Animals.Single(animal => animal != first && animal != second);
+
+        first.OffspringCount.Should().Be(1);
+        second.OffspringCount.Should().Be(1);
+        newborn.OffspringCount.Should().Be(0);
+        newborn.Age.Should().Be(0);
+    }
+
     // Initialize options where every tick completes one round, so birth tests need few ticks
     private static GameOptions OneRoundPerTick(int roundsRequired)
     {

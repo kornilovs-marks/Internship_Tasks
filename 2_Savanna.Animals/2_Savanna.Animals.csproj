@@ -18,6 +18,7 @@
 
   <PropertyGroup>
 	<PluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.Console\bin\$(Configuration)\$(TargetFramework)\plugins\$(AssemblyName)\</PluginDeployDir>
+	<ApiPluginDeployDir>$(MSBuildThisFileDirectory)..\2_Savanna.API\bin\$(Configuration)\$(TargetFramework)\plugins\$(AssemblyName)\</ApiPluginDeployDir>
   </PropertyGroup>
 
   <Target Name="DeployPlugin" AfterTargets="Build">
@@ -25,6 +26,7 @@
 		<PluginFiles Include="$(OutDir)**\*.*" />
 	</ItemGroup>
 	<Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(PluginDeployDir)%(RecursiveDir)" SkipUnchangedFiles="true" />
+	<Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(ApiPluginDeployDir)%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
 
 </Project>

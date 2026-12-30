@@ -51,5 +51,7 @@ public class AnimalBirth(GameWorld world, IAnimalFactory factory, Random random,
 
         var position = freeCells[_random.Next(freeCells.Count)];
         _world.Add(_factory.Create(first.SpeciesId, position));
+        first.OffspringCount++;
+        second.OffspringCount++;
     }
 }
