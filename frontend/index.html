@@ -27,7 +27,7 @@
       <form id="login-form" class="dialog-body vstack gap-4">
         <div class="form-field">
           <label for="login-email" class="form-label">Email</label>
-          <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" required />
+          <input id="login-email" name="email" type="email" class="form-control" autocomplete="username" required autofocus />
         </div>
         <div class="form-field">
           <label for="login-password" class="form-label">Password</label>
@@ -80,8 +80,8 @@
       <div class="play-area position-relative">
         <div id="board" class="d-grid gap-1 w-100" aria-label="Game board"></div>
 
-        <section id="animal-details" class="border rounded-3 p-4 mt-5" aria-label="Selected animal" aria-live="polite">
-          <div data-details="hint" class="fg-3 text-sm text-center">Click an animal on the board to see its details.</div>
+        <section id="animal-details" class="border rounded-3 p-4 mt-5" aria-label="Selected animal">
+          <div data-details="hint" aria-live="polite" class="fg-3 text-sm text-center">Click an animal on the board to see its details.</div>
           <div data-details="stats" class="d-grid grid-cols-2 md:grid-cols-4 gap-4 d-none">
             <div class="vstack gap-1">
               <div class="fg-3 text-xs text-uppercase">Species</div>

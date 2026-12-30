@@ -9,31 +9,14 @@ public sealed class GameHub(GameSessionManager sessions, SpeciesRegistry species
 {
     private const string GameIdKey = "gameId";
 
-    // Starts a new empty game for this connection and returns its first state
-    public async Task<GameSnapshot> CreateGame()
-    {
-        StopCurrentGame();
+    // Starts a new empty game
+    public Task<GameSnapshot> CreateGame() => SwitchToAsync(sessions.Start());
 
-        var session = sessions.Start();
-        Context.Items[GameIdKey] = session.Id;
-        await Groups.AddToGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(session.Id));
-
-        return session.Snapshot();
-    }
-
-    public async Task<GameSnapshot> JoinGame(Guid gameId)
+    // Joins an existing game by its ID
+    public Task<GameSnapshot> JoinGame(Guid gameId)
     {
         var session = sessions.Get(gameId) ?? throw new HubException("That game is not running anymore.");
-
-        if (Context.Items.TryGetValue(GameIdKey, out var value) && value is Guid currentId && currentId != gameId)
-        {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(currentId));
-            sessions.Stop(currentId);
-        }
-
-        Context.Items[GameIdKey] = session.Id;
-        await Groups.AddToGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(session.Id));
-        return session.Snapshot();
+        return SwitchToAsync(session);
     }
 
     public GameSnapshot Start()
@@ -50,7 +33,6 @@ public sealed class GameHub(GameSessionManager sessions, SpeciesRegistry species
         return session.Snapshot();
     }
 
-    // Adds one animal on a random free cell; when the field is full nothing is added
     public GameSnapshot AddAnimal(string speciesId)
     {
         var id = new SpeciesId(speciesId);
@@ -64,18 +46,40 @@ public sealed class GameHub(GameSessionManager sessions, SpeciesRegistry species
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
-        StopCurrentGame();
+        if (CurrentGameId is { } gameId)
+            StopIfOwned(gameId);
+
         return base.OnDisconnectedAsync(exception);
     }
 
+    private Guid? CurrentGameId => Context.Items.TryGetValue(GameIdKey, out var value) ? value as Guid? : null;
+
     private GameSession CurrentGame() =>
-        Context.Items.TryGetValue(GameIdKey, out var value) && value is Guid gameId && sessions.Get(gameId) is { } session
+        CurrentGameId is { } gameId && sessions.Get(gameId) is { } session && session.IsOwnedBy(Context.ConnectionId)
             ? session
             : throw new HubException("No game is running. Call CreateGame first.");
 
-    private void StopCurrentGame()
+    // Claims the new game before leaving the previous one, so a refused join keeps the current game running
+    private async Task<GameSnapshot> SwitchToAsync(GameSession session)
     {
-        if (Context.Items.Remove(GameIdKey, out var value) && value is Guid gameId)
+        if (!session.TryClaim(Context.ConnectionId))
+            throw new HubException("That game belongs to another player.");
+
+        if (CurrentGameId is { } previousId && previousId != session.Id)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(previousId));
+            StopIfOwned(previousId);
+        }
+
+        Context.Items[GameIdKey] = session.Id;
+        await Groups.AddToGroupAsync(Context.ConnectionId, GameBroadcaster.GroupFor(session.Id));
+        return session.Snapshot();
+    }
+
+    // Loading the same save in another tab replaces the game under the same ID; that new game is not ours to stop
+    private void StopIfOwned(Guid gameId)
+    {
+        if (sessions.Get(gameId) is { } session && session.IsOwnedBy(Context.ConnectionId))
             sessions.Stop(gameId);
     }
 }

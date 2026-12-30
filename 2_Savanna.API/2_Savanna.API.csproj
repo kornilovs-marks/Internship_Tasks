@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>_2_Savanna.API</RootNamespace>
+    <RootNamespace>Savanna.API</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

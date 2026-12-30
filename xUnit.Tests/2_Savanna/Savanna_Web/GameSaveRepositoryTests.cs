@@ -6,8 +6,6 @@ using Savanna.API.Persistence;
 
 namespace xUnit.Tests.Savanna.Web;
 
-// Runs against an in-memory SQLite database, so the real keys, foreign keys and unique indexes apply.
-// Every repository call gets a new DbContext, like one HTTP request does in the API
 [Trait("Category", "Persistence")]
 public class GameSaveRepositoryTests : IDisposable
 {
@@ -30,19 +28,19 @@ public class GameSaveRepositoryTests : IDisposable
     public async Task SaveAsync_WhenSameGameIsSavedAgain_ShouldUpdateItsSaveAndCounts()
     {
         // Arrange
-        var gameId = Guid.NewGuid();
         long laterIteration = 25;
 
-        await CreateRepository().SaveAsync(FirstUser, CreateSaveData(gameId, 10, new() { ["Lion"] = 2, ["Antelope"] = 5 }));
+        GameSaveSummary firstSave = await CreateRepository()
+            .SaveAsync(FirstUser, CreateSaveData(Guid.NewGuid(), 10, new() { ["Lion"] = 2, ["Antelope"] = 5 }));
 
         // Act
-        await CreateRepository().SaveAsync(FirstUser, CreateSaveData(gameId, laterIteration, new() { ["Lion"] = 3, ["Antelope"] = 0 }));
+        await CreateRepository().SaveAsync(FirstUser, CreateSaveData(firstSave.Id, laterIteration, new() { ["Lion"] = 3, ["Antelope"] = 0 }));
 
         // Assert
         List<GameSaveSummary> saves = await CreateRepository().ListAsync(FirstUser);
 
         GameSaveSummary save = saves.Should().ContainSingle().Subject;
-        save.Id.Should().Be(gameId);
+        save.Id.Should().Be(firstSave.Id);
         save.Iteration.Should().Be(laterIteration);
         save.AnimalCounts.Should().Equal(new Dictionary<string, int> { ["Lion"] = 3 });
     }
@@ -51,19 +49,19 @@ public class GameSaveRepositoryTests : IDisposable
     public async Task GetListAndDelete_WhenSaveBelongsToAnotherUser_ShouldNotSeeOrDeleteIt()
     {
         // Arrange
-        var gameId = Guid.NewGuid();
-        await CreateRepository().SaveAsync(FirstUser, CreateSaveData(gameId, 10, new() { ["Lion"] = 1 }));
+        GameSaveSummary firstUserSave = await CreateRepository()
+            .SaveAsync(FirstUser, CreateSaveData(Guid.NewGuid(), 10, new() { ["Lion"] = 1 }));
 
         // Act
-        var found = await CreateRepository().GetAsync(SecondUser, gameId);
+        var found = await CreateRepository().GetAsync(SecondUser, firstUserSave.Id);
         List<GameSaveSummary> listed = await CreateRepository().ListAsync(SecondUser);
-        bool deleted = await CreateRepository().DeleteAsync(SecondUser, gameId);
+        bool deleted = await CreateRepository().DeleteAsync(SecondUser, firstUserSave.Id);
 
         // Assert
         found.Should().BeNull();
         listed.Should().BeEmpty();
         deleted.Should().BeFalse();
-        (await CreateRepository().GetAsync(FirstUser, gameId)).Should().NotBeNull();
+        (await CreateRepository().GetAsync(FirstUser, firstUserSave.Id)).Should().NotBeNull();
     }
 
     [Fact]
@@ -93,6 +91,6 @@ public class GameSaveRepositoryTests : IDisposable
     // GameSaves.UserId is a foreign key to AspNetUsers, so every save needs a real user row
     private static IdentityUser CreateUser(string id) => new() { Id = id, UserName = $"{id}@test.com" };
 
-    private static GameSaveData CreateSaveData(Guid gameId, long iteration, Dictionary<string, int> counts) =>
-        new(gameId, null, iteration, "{}", 1, counts);
+    private static GameSaveData CreateSaveData(Guid id, long iteration, Dictionary<string, int> counts) =>
+        new(id, null, iteration, "{}", 1, counts);
 }

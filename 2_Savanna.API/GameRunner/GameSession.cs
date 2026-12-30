@@ -12,10 +12,13 @@ public sealed class GameSession : IDisposable
     private readonly Lock _gate = new();
     private readonly IServiceScope _scope;
     private readonly GameEngine _engine;
+    private string? _ownerConnectionId;
 
     public Guid Id { get; }
-    public long Iteration { get; private set; }
-    public bool IsRunning { get; private set; }
+    public long Iteration { get; set; }
+    public bool IsRunning { get; set; }
+    public Guid? SaveId { get; set; }
+
 
     // A loaded game keeps the ID of its save, so saving it again updates that save
     public GameSession(IServiceScope scope, Guid id)
@@ -23,6 +26,22 @@ public sealed class GameSession : IDisposable
         Id = id;
         _scope = scope;
         _engine = scope.ServiceProvider.GetRequiredService<GameEngine>();
+    }
+
+    // The first connection to claim a game owns it; returns false when another connection already does
+    public bool TryClaim(string connectionId)
+    {
+        lock (_gate)
+        {
+            _ownerConnectionId ??= connectionId;
+            return _ownerConnectionId == connectionId;
+        }
+    }
+
+    public bool IsOwnedBy(string connectionId)
+    {
+        lock (_gate)
+            return _ownerConnectionId == connectionId;
     }
 
     public void Start()
@@ -100,11 +119,12 @@ public sealed class GameSession : IDisposable
 
                 var animal = factory.Create(id, position);
                 animal.Health = Math.Clamp(saved.Health, 0, animal.MaxHealth);
+                animal.Age = saved.Age;
+                animal.OffspringCount = saved.OffspringCount;
                 _engine.World.Add(animal);
             }
         }
     }
-
 
     public void Dispose() => _scope.Dispose();
 }

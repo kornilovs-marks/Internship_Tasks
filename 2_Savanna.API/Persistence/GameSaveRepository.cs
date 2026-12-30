@@ -42,7 +42,7 @@ public sealed class GameSaveRepository(SavannaDbContext db, TimeProvider clock) 
         {
             save = new GameSave
             {
-                Id = data.Id,
+                Id = Guid.NewGuid(),
                 UserId = userId,
                 Name = data.Name ?? $"Game {now:yyyy-MM-dd HH:mm:ss}",
                 StateJson = data.StateJson,

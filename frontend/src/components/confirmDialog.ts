@@ -22,6 +22,7 @@ export class ConfirmDialog {
 
   ask(): Promise<boolean> {
     this.settle(false)
+
     return new Promise((resolve) => {
       this.answer = resolve
       void this.dialog.show()

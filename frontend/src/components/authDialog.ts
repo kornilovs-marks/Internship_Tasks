@@ -1,5 +1,7 @@
 import Dialog from 'bootstrap/js/dist/dialog.js'
 import { login, register } from '../services/authApi.ts'
+import { errorText } from '../utils/errorText.ts'
+import { showStatus } from '../utils/statusMessage.ts'
 
 type View = 'login' | 'register'
 
@@ -37,7 +39,7 @@ export class AuthDialog {
     void this.dialog.show()
   }
 
-  private switchTo(view: View, message?: string): void {
+  private switchTo(view: View, message: string | null = null): void {
     const { title, loginForm, registerForm, loginMessage, registerMessage } = this.elements
     const isLogin = view === 'login'
 
@@ -45,8 +47,8 @@ export class AuthDialog {
     loginForm.classList.toggle('d-none', !isLogin)
     registerForm.classList.toggle('d-none', isLogin)
 
-    showMessage(loginMessage, isLogin ? message : undefined, 'success')
-    showMessage(registerMessage, undefined)
+    showStatus(loginMessage, isLogin ? message : null, 'success')
+    showStatus(registerMessage, null)
 
     const form = isLogin ? loginForm : registerForm
     const firstEmpty = Array.from(form.querySelectorAll('input')).find((input) => input.value === '')
@@ -65,7 +67,7 @@ export class AuthDialog {
         await this.dialog.hide()
         this.onSignedIn(email)
       } catch (error) {
-        showMessage(loginMessage, errorText(error), 'danger')
+        showStatus(loginMessage, errorText(error))
       }
     })
   }
@@ -81,7 +83,7 @@ export class AuthDialog {
         await register(email, password)
         created = true
       } catch (error) {
-        showMessage(registerMessage, errorText(error), 'danger')
+        showStatus(registerMessage, errorText(error))
       }
     })
 
@@ -113,15 +115,3 @@ function inputNamed(form: HTMLFormElement, name: string): HTMLInputElement {
 function readCredentials(form: HTMLFormElement): { email: string; password: string } {
   return { email: inputNamed(form, 'email').value.trim(), password: inputNamed(form, 'password').value }
 }
-
-function showMessage(element: HTMLElement, text: string | undefined, tone: 'success' | 'danger' = 'danger'): void {
-  element.textContent = text ?? ''
-  element.classList.toggle('d-none', !text)
-  element.classList.toggle('fg-success', tone === 'success')
-  element.classList.toggle('fg-danger', tone === 'danger')
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
- 

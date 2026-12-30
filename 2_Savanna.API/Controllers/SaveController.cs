@@ -34,7 +34,9 @@ public sealed class SavesController(IGameSaveRepository saves, GameSessionManage
         var data = new GameSaveData(snapshot.GameId, request.Name, snapshot.Iteration,
             GameStateSerializer.Serialize(snapshot), GameState.CurrentVersion, counts);
 
-        return await saves.SaveAsync(CurrentUserId, data, cancellationToken);
+        var summary = await saves.SaveAsync(CurrentUserId, data, cancellationToken);
+        session.SaveId = summary.Id;
+        return summary;
     }
 
     // POST /api/saves/{id}/load: starts the save as a new running game (paused) and returns its game ID
